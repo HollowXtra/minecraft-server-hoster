@@ -204,13 +204,16 @@ function handleCmd(cmd) {
     } else if (cmd === '/tps' || cmd === 'tps') {
         log(`TPS 1m/5m/15m: ${serverState.tps.toFixed(1)}/${(serverState.tps-0.3).toFixed(1)}/${(serverState.tps-0.5).toFixed(1)}`, 'info');
     } else if (cmd === '/help' || cmd === 'help') {
-        log('/help /list /tps /say /stop /crash /save-all', 'dim');
+        log('/help /list /tps /say /stop /crash /save-all /mods', 'dim');
     } else if (cmd === '/stop' || cmd === 'stop') {
         stopServer();
     } else if (cmd === '/save-all' || cmd === 'save-all') {
         forceSave();
     } else if (cmd === '/crash' || cmd === 'crash') {
         simCrash();
+    } else if (cmd === '/mods' || cmd === 'mods') {
+        log(`Installed mods: ${installedMods.length} mod(s)`, 'info');
+        installedMods.forEach(m => log(`  ${m.name} — ${m.size}`, 'dim'));
     } else {
         log('Unknown. Type /help', 'warn');
     }
@@ -353,7 +356,6 @@ function syncQuick(key, val) {
         serverState.props['view-distance'] = val;
         serverState.props['simulation-distance'] = val;
     } else if (key === 'version') {
-        // Version tracking only — no server property to update
         if (serverState.running) log(`Version changed to ${val}. Restart required.`, 'warn');
     }
 }
@@ -382,6 +384,300 @@ function uiMode(mode) {
 }
 
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// ====== TABS ======
+function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelector(`[data-tab="${tab}"]`)?.classList.add('active');
+    document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1))?.classList.add('active');
+    if (tab === 'mods') renderFileBrowser();
+    if (tab === 'properties') renderProps();
+}
+
+// ====== VIRTUAL FILE SYSTEM ======
+const virtualFS = {
+    'mods': { type: 'folder', children: {} },
+    'plugins': { type: 'folder', children: {} },
+    'config': { type: 'folder', children: {} },
+    'world': { type: 'folder', children: {} },
+    'server.jar': { type: 'file', size: '48.2 MB' },
+    'server.properties': { type: 'file', size: '2.1 KB' },
+    'eula.txt': { type: 'file', size: '218 B' },
+    'ops.json': { type: 'file', size: '32 B' },
+    'whitelist.json': { type: 'file', size: '45 B' },
+    'banned-players.json': { type: 'file', size: '28 B' }
+};
+
+function renderFileBrowser() {
+    const container = document.getElementById('fileBrowser');
+    if (!container) return;
+
+    const entries = Object.entries(virtualFS).sort((a, b) => {
+        if (a[1].type !== b[1].type) return a[1].type === 'folder' ? -1 : 1;
+        return a[0].localeCompare(b[0]);
+    });
+
+    container.innerHTML = entries.map(([name, info]) => {
+        const icon = info.type === 'folder' ? '📁' : getFileIcon(name);
+        const size = info.size || '—';
+        const childCount = info.type === 'folder' ? Object.keys(info.children || {}).length : 0;
+        return `
+            <div class="file-row" onclick="${info.type === 'folder' ? `toggleFolder('${name}')` : ''}">
+                <span class="file-icon">${icon}</span>
+                <span class="file-name">${name}</span>
+                <span class="file-size">${info.type === 'folder' ? childCount + ' items' : size}</span>
+                <span class="file-type">${info.type === 'folder' ? 'Folder' : name.split('.').pop().toUpperCase()}</span>
+                <button class="file-del" onclick="event.stopPropagation();deleteFile('${name}')" title="Delete">🗑️</button>
+            </div>
+            ${info.type === 'folder' && info.open ? renderFolderChildren(name, info.children) : ''}
+        `;
+    }).join('');
+}
+
+function renderFolderChildren(parentName, children) {
+    const entries = Object.entries(children || {});
+    if (entries.length === 0) {
+        return `<div class="file-row child empty"><span class="file-icon">—</span><span class="file-name" style="color:var(--text3);">Empty folder</span></div>`;
+    }
+    return entries.map(([name, info]) => {
+        const icon = info.type === 'folder' ? '📁' : getFileIcon(name);
+        return `
+            <div class="file-row child">
+                <span class="file-icon">${icon}</span>
+                <span class="file-name">${name}</span>
+                <span class="file-size">${info.size || '—'}</span>
+                <span class="file-type">${info.type === 'folder' ? 'Folder' : name.split('.').pop().toUpperCase()}</span>
+                <button class="file-del" onclick="event.stopPropagation();deleteChildFile('${parentName}','${name}')" title="Delete">🗑️</button>
+            </div>
+        `;
+    }).join('');
+}
+
+function toggleFolder(name) {
+    if (virtualFS[name] && virtualFS[name].type === 'folder') {
+        virtualFS[name].open = !virtualFS[name].open;
+        renderFileBrowser();
+    }
+}
+
+function getFileIcon(name) {
+    const ext = name.split('.').pop().toLowerCase();
+    const map = { jar: '☕', zip: '📦', json: '📋', cfg: '⚙️', txt: '📄', yml: '📝', properties: '🔧', mcmeta: '📋', log: '📊' };
+    return map[ext] || '📄';
+}
+
+function deleteFile(name) {
+    if (confirm(`Delete "${name}"?`)) {
+        delete virtualFS[name];
+        const modsFolder = virtualFS['mods'];
+        if (modsFolder && modsFolder.children) delete modsFolder.children[name];
+        renderFileBrowser();
+        renderInstalledMods();
+        log(`Deleted: ${name}`, 'warn');
+    }
+}
+
+function deleteChildFile(parent, name) {
+    if (confirm(`Delete "${parent}/${name}"?`)) {
+        if (virtualFS[parent] && virtualFS[parent].children) {
+            delete virtualFS[parent].children[name];
+        }
+        renderFileBrowser();
+        renderInstalledMods();
+        log(`Deleted: ${parent}/${name}`, 'warn');
+    }
+}
+
+function createFolder() {
+    const name = prompt('Folder name:');
+    if (!name || !name.trim()) return;
+    const clean = name.trim().replace(/[^a-zA-Z0-9_\- ]/g, '');
+    if (!clean) return;
+    virtualFS[clean] = { type: 'folder', children: {}, open: true };
+    renderFileBrowser();
+    log(`Created folder: ${clean}`, 'ok');
+}
+
+// ====== FILE UPLOAD ======
+function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('uploadZone')?.classList.remove('dragover');
+    const files = e.dataTransfer.files;
+    processUploads(files);
+}
+
+function handleFileSelect(e) {
+    processUploads(e.target.files);
+    e.target.value = '';
+}
+
+function processUploads(files) {
+    Array.from(files).forEach(file => {
+        const size = formatSize(file.size);
+        const ext = file.name.split('.').pop().toLowerCase();
+
+        if (ext === 'jar') {
+            if (!virtualFS['mods'].children) virtualFS['mods'].children = {};
+            virtualFS['mods'].children[file.name] = { type: 'file', size };
+            addInstalledMod(file.name, 'Uploaded mod', '📦', size);
+        } else if (['yml', 'yaml'].includes(ext)) {
+            if (!virtualFS['plugins'].children) virtualFS['plugins'].children = {};
+            virtualFS['plugins'].children[file.name] = { type: 'file', size };
+        } else if (['cfg', 'json', 'properties', 'txt'].includes(ext)) {
+            if (!virtualFS['config'].children) virtualFS['config'].children = {};
+            virtualFS['config'].children[file.name] = { type: 'file', size };
+        } else {
+            virtualFS[file.name] = { type: 'file', size };
+        }
+
+        log(`Uploaded: ${file.name} (${size})`, 'ok');
+    });
+
+    renderFileBrowser();
+    renderInstalledMods();
+    document.getElementById('uploadZone')?.classList.remove('dragover');
+}
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+// ====== MODRINTH API ======
+const MODRINTH_API = 'https://api.modrinth.com/v2';
+
+async function searchMods() {
+    const query = document.getElementById('modSearchInput')?.value?.trim();
+    const loader = document.getElementById('modLoader')?.value || 'fabric';
+    const version = document.getElementById('modVersion')?.value || '1.20.1';
+    const container = document.getElementById('modSearchResults');
+
+    if (!container) return;
+    if (!query || query.length < 2) {
+        container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3);">Type at least 2 characters to search</div>';
+        return;
+    }
+
+    container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3);">🔍 Searching Modrinth...</div>';
+
+    try {
+        const params = new URLSearchParams({ query, limit: '12', index: 'relevance' });
+        const facets = JSON.stringify([['project_type:mod'], [`categories:${loader}`], [`versions:${version}`]]);
+        params.set('facets', facets);
+
+        const res = await fetch(`${MODRINTH_API}/search?${params}`, {
+            headers: { 'User-Agent': 'MCServerHoster/1.0' }
+        });
+
+        if (!res.ok) throw new Error('API error');
+        const data = await res.json();
+
+        if (!data.hits || data.hits.length === 0) {
+            container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3);">No mods found. Try different terms.</div>';
+            return;
+        }
+
+        container.innerHTML = data.hits.map(mod => {
+            const name = mod.title || mod.slug;
+            const desc = (mod.description || '').substring(0, 100);
+            const icon = mod.icon_url ? `<img src="${mod.icon_url}" style="width:24px;height:24px;border-radius:4px;">` : '📦';
+            const downloads = mod.downloads ? (mod.downloads / 1000).toFixed(0) + 'K' : '';
+            const installed = installedMods.some(m => m.name === name);
+            return `
+                <div class="mod-result ${installed ? 'installed' : ''}">
+                    <span class="mod-result-icon">${icon}</span>
+                    <div class="mod-result-info">
+                        <div class="mod-result-name">${name} ${downloads ? `<span class="mod-dl-badge">${downloads} DL</span>` : ''}</div>
+                        <div class="mod-result-desc">${desc}${desc.length >= 100 ? '...' : ''}</div>
+                    </div>
+                    <button class="btn-sm ${installed ? '' : 'primary'}" onclick="installMod('${escAttr(name)}', '${escAttr(mod.slug)}', '${escAttr((mod.description || '').substring(0, 80))}', '${escAttr(mod.icon_url || '')}')" ${installed ? 'disabled' : ''}>
+                        ${installed ? '✓ Installed' : 'Install'}
+                    </button>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--red);">Failed to search Modrinth. Check your connection.</div>';
+        console.warn('Modrinth search error:', err);
+    }
+}
+
+// ====== INSTALLED MODS ======
+let installedMods = [];
+
+function installMod(name, slug, desc, iconUrl) {
+    if (installedMods.some(m => m.name === name)) return;
+
+    const size = (0.5 + Math.random() * 15).toFixed(1) + ' MB';
+    installedMods.push({ name, slug, desc, icon: iconUrl || '📦', size, installedAt: new Date().toLocaleString() });
+
+    if (!virtualFS['mods'].children) virtualFS['mods'].children = {};
+    virtualFS['mods'].children[name + '.jar'] = { type: 'file', size };
+
+    renderInstalledMods();
+    refreshFileBrowserIfActive();
+    if (document.getElementById('modSearchInput')?.value?.trim()) searchMods();
+    log(`Installed mod: ${name} (${size})`, 'ok');
+}
+
+function addInstalledMod(name, desc, icon, size) {
+    if (installedMods.some(m => m.name === name)) return;
+    installedMods.push({ name, desc, icon, size, installedAt: new Date().toLocaleString(), uploaded: true });
+}
+
+function removeMod(name) {
+    if (!confirm(`Remove "${name}"?`)) return;
+    installedMods = installedMods.filter(m => m.name !== name);
+    if (virtualFS['mods']?.children) {
+        delete virtualFS['mods'].children[name + '.jar'];
+        delete virtualFS['mods'].children[name];
+    }
+    renderInstalledMods();
+    refreshFileBrowserIfActive();
+    log(`Removed mod: ${name}`, 'warn');
+}
+
+function refreshFileBrowserIfActive() {
+    if (document.getElementById('tabMods')?.classList.contains('active')) renderFileBrowser();
+}
+
+function clearMods() {
+    if (!confirm('Remove ALL installed mods?')) return;
+    installedMods = [];
+    if (virtualFS['mods']) virtualFS['mods'].children = {};
+    renderInstalledMods();
+    renderFileBrowser();
+    log('All mods removed', 'warn');
+}
+
+function renderInstalledMods() {
+    const container = document.getElementById('installedMods');
+    const count = document.getElementById('modCount');
+    if (!container) return;
+    if (count) count.textContent = installedMods.length;
+
+    if (installedMods.length === 0) {
+        container.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text3);font-size:12px;">No mods installed yet. Search above or upload your own.</div>';
+        return;
+    }
+
+    container.innerHTML = installedMods.map(m => `
+        <div class="mod-result">
+            <span class="mod-result-icon">${m.icon.startsWith('http') ? `<img src="${m.icon}" style="width:24px;height:24px;border-radius:4px;">` : m.icon}</span>
+            <div class="mod-result-info">
+                <div class="mod-result-name">${m.name}</div>
+                <div class="mod-result-desc">${m.desc || ''} · ${m.size}</div>
+            </div>
+            <button class="file-del" onclick="removeMod('${escAttr(m.name)}')" title="Remove">🗑️</button>
+        </div>
+    `).join('');
+}
+
+function escAttr(s) {
+    return s.replace(/\\/g, '\\\\').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 
 // ====== INIT ======
 document.addEventListener('DOMContentLoaded', () => {

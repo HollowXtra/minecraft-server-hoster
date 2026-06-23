@@ -174,7 +174,24 @@
 
             <!-- Right Panel -->
             <div class="right-panel">
-                <!-- Console -->
+                <!-- Tabs -->
+                <div class="tab-bar">
+                    <button class="tab-btn active" data-tab="console" onclick="switchTab('console')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                        Console
+                    </button>
+                    <button class="tab-btn" data-tab="properties" onclick="switchTab('properties')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        Properties
+                    </button>
+                    <button class="tab-btn" data-tab="mods" onclick="switchTab('mods')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l10 5 6-3-9-5-7 3z"/><path d="M4 12l10 5 6-3-9-5-7 3z"/><path d="M4 7l10 5 6-3-9-5-7 3z"/></svg>
+                        Mods & Files
+                    </button>
+                </div>
+
+                <!-- TAB: Console -->
+                <div class="tab-content active" id="tabConsole">
                 <div class="console-card">
                     <div class="console-top">
                         <span class="console-title">💻 Server Console</span>
@@ -198,7 +215,10 @@
                     </div>
                 </div>
 
-                <!-- Properties -->
+                </div><!-- end tabConsole -->
+
+                <!-- TAB: Properties -->
+                <div class="tab-content" id="tabProperties">
                 <div class="panel-card">
                     <div class="props-header">
                         <h2 class="panel-title">⚙️ Server Properties</h2>
@@ -255,6 +275,76 @@
                         </div>
                     </div>
                 </div>
+
+                </div><!-- end tabProperties -->
+
+                <!-- TAB: Mods & Files -->
+                <div class="tab-content" id="tabMods">
+                    <!-- Mod Installer (Modrinth Search) -->
+                    <div class="panel-card">
+                        <h2 class="panel-title">🔍 Install Mods from Modrinth</h2>
+                        <div class="mod-search-bar">
+                            <input type="text" class="mod-search-input" id="modSearchInput" placeholder="Search 70,000+ mods on Modrinth..." onkeydown="if(event.key==='Enter')searchMods()">
+                            <button class="btn-sm primary" onclick="searchMods()">Search</button>
+                            <select class="quick-select" id="modLoader" onchange="searchMods()">
+                                <option value="fabric">Fabric</option>
+                                <option value="forge">Forge</option>
+                                <option value="neoforge">NeoForge</option>
+                                <option value="quilt">Quilt</option>
+                            </select>
+                            <select class="quick-select" id="modVersion" onchange="searchMods()">
+                                <option value="1.21.4">1.21.4</option>
+                                <option value="1.21.1">1.21.1</option>
+                                <option value="1.20.4">1.20.4</option>
+                                <option value="1.20.1" selected>1.20.1</option>
+                                <option value="1.19.2">1.19.2</option>
+                            </select>
+                        </div>
+                        <div class="mod-search-results" id="modSearchResults">
+                            <div style="text-align:center;padding:20px;color:var(--text3);">
+                                Search for mods to install on your server
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Installed Mods -->
+                    <div class="panel-card">
+                        <div class="props-header">
+                            <h2 class="panel-title">📦 Installed Mods (<span id="modCount">0</span>)</h2>
+                            <button class="btn-sm" onclick="clearMods()">Clear All</button>
+                        </div>
+                        <div class="installed-mods" id="installedMods">
+                            <div style="text-align:center;padding:16px;color:var(--text3);font-size:12px;">
+                                No mods installed yet. Search above or upload your own.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Upload -->
+                    <div class="panel-card">
+                        <h2 class="panel-title">📁 Upload Files</h2>
+                        <div class="upload-zone" id="uploadZone" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="if(!event.currentTarget.contains(event.relatedTarget))this.classList.remove('dragover')" ondrop="handleDrop(event)">
+                            <div class="upload-icon">📤</div>
+                            <div class="upload-text">
+                                <strong>Drag & drop files here</strong>
+                                <span>or click to browse — .jar, .zip, .cfg, .json, .txt</span>
+                            </div>
+                            <input type="file" id="fileInput" multiple accept=".jar,.zip,.cfg,.json,.txt,.yml,.properties,.mcmeta" onchange="handleFileSelect(event)" style="display:none;">
+                            <button class="btn-sm primary" onclick="document.getElementById('fileInput').click()">Browse Files</button>
+                        </div>
+                    </div>
+
+                    <!-- File Browser -->
+                    <div class="panel-card">
+                        <div class="props-header">
+                            <h2 class="panel-title">📂 Server Files</h2>
+                            <div>
+                                <button class="btn-sm" onclick="createFolder()">+ Folder</button>
+                            </div>
+                        </div>
+                        <div class="file-browser" id="fileBrowser"></div>
+                    </div>
+                </div><!-- end tabMods -->
 
                 <!-- Hosting Info -->
                 <div class="hosting-banner">

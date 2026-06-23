@@ -166,6 +166,88 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); over
 .quick-label { font-size: 11px; font-weight: 600; }
 .quick-select { padding: 4px 8px; background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-size: 11px; outline: none; }
 
+/* ====== TABS ====== */
+.tab-bar {
+    display: flex; gap: 0; margin-bottom: -1px; position: relative; z-index: 2;
+}
+.tab-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 18px; border: 1px solid var(--border); border-bottom: none;
+    background: var(--bg4); color: var(--text3);
+    font-family: var(--font); font-size: 12px; font-weight: 600; cursor: pointer;
+    border-radius: var(--rad-sm) var(--rad-sm) 0 0; transition: all 0.2s;
+}
+.tab-btn + .tab-btn { margin-left: -1px; }
+.tab-btn:hover { color: var(--text); background: var(--bg3); }
+.tab-btn.active { background: var(--bg3); color: var(--green); border-bottom-color: var(--bg3); }
+.tab-content { display: none; flex-direction: column; gap: 12px; }
+.tab-content.active { display: flex; }
+
+/* ====== MOD SEARCH ====== */
+.mod-search-bar {
+    display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap;
+}
+.mod-search-input {
+    flex: 1; min-width: 150px; padding: 8px 12px;
+    background: var(--bg4); border: 1px solid var(--border); border-radius: 5px;
+    color: var(--text); font-family: var(--font); font-size: 12px; outline: none;
+}
+.mod-search-input:focus { border-color: var(--green); }
+.mod-search-input::placeholder { color: var(--text3); }
+.mod-search-results { max-height: 300px; overflow-y: auto; }
+
+.mod-result {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; background: var(--bg4); border: 1px solid var(--border2);
+    border-radius: var(--rad-sm); transition: all 0.2s;
+}
+.mod-result + .mod-result { margin-top: 4px; }
+.mod-result:hover { border-color: var(--border); }
+.mod-result.installed { opacity: 0.5; }
+.mod-result-icon { flex-shrink: 0; font-size: 20px; width: 28px; text-align: center; }
+.mod-result-info { flex: 1; min-width: 0; }
+.mod-result-name { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mod-result-desc { font-size: 10px; color: var(--text3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mod-dl-badge { font-size: 9px; padding: 1px 6px; background: var(--green-g); color: var(--green); border-radius: 8px; font-weight: 600; }
+
+/* ====== INSTALLED MODS ====== */
+.installed-mods { max-height: 250px; overflow-y: auto; }
+
+/* ====== UPLOAD ZONE ====== */
+.upload-zone {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 28px; border: 2px dashed var(--border); border-radius: var(--rad);
+    background: var(--bg4); cursor: pointer; transition: all 0.2s; text-align: center;
+}
+.upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--green); background: var(--green-g);
+}
+.upload-icon { font-size: 32px; opacity: 0.6; }
+.upload-text { display: flex; flex-direction: column; gap: 2px; }
+.upload-text strong { font-size: 13px; }
+.upload-text span { font-size: 11px; color: var(--text3); }
+
+/* ====== FILE BROWSER ====== */
+.file-browser { max-height: 350px; overflow-y: auto; }
+.file-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 12px; background: var(--bg4); border: 1px solid var(--border2);
+    border-radius: var(--rad-sm); transition: all 0.15s; cursor: pointer;
+}
+.file-row + .file-row { margin-top: 2px; }
+.file-row:hover { border-color: var(--border); background: var(--bg3); }
+.file-row.child { padding-left: 36px; font-size: 11px; }
+.file-row.empty { cursor: default; color: var(--text3); }
+.file-icon { flex-shrink: 0; font-size: 14px; width: 20px; text-align: center; }
+.file-name { flex: 1; font-size: 12px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-size { font-size: 10px; color: var(--text3); width: 60px; text-align: right; flex-shrink: 0; }
+.file-type { font-size: 9px; color: var(--text3); background: var(--bg3); padding: 1px 6px; border-radius: 3px; text-transform: uppercase; flex-shrink: 0; }
+.file-del {
+    padding: 2px 6px; border: none; background: transparent; cursor: pointer; font-size: 12px; opacity: 0; transition: opacity 0.15s; flex-shrink: 0;
+}
+.file-row:hover .file-del { opacity: 1; }
+.file-del:hover { filter: brightness(1.3); }
+
 /* ====== HOSTING ====== */
 .hosting-banner {
     background: linear-gradient(135deg, rgba(79,172,254,0.1), rgba(79,172,254,0.03));
