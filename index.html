@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Server Hoster — 32GB RAM • Free • US Servers</title>
+    <meta name="description" content="Host your Minecraft server with 32GB RAM allocation, Aikar's Flags optimization, crash protection, and US-based servers. 100% free.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        body { margin: 0; background: #0a0e14; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <span class="logo-icon">🖥️</span>
+                <div>
+                    <h1 class="logo-title">Minecraft Server Hoster</h1>
+                    <span class="logo-subtitle">32GB RAM • US Servers • Free</span>
+                </div>
+            </div>
+            <div class="top-bar-right">
+                <span class="server-badge" id="serverBadge">
+                    <span class="badge-dot offline" id="badgeDot"></span>
+                    <span id="badgeLabel">Offline</span>
+                </span>
+                <span class="location-badge">
+                    <span class="flag-icon">🇺🇸</span>
+                    <span>US Servers</span>
+                </span>
+            </div>
+        </header>
+
+        <main class="main-layout">
+            <!-- Left Panel -->
+            <div class="left-panel">
+                <!-- Controls -->
+                <div class="panel-controls">
+                    <button class="ctrl-btn start" id="btnStart" onclick="startServer()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+                        Start
+                    </button>
+                    <button class="ctrl-btn stop" id="btnStop" onclick="stopServer()" disabled>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12"/></svg>
+                        Stop
+                    </button>
+                    <button class="ctrl-btn restart" id="btnRestart" onclick="restartServer()" disabled>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                        Restart
+                    </button>
+                    <button class="ctrl-btn save" id="btnSave" onclick="forceSave()" disabled>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                        Save
+                    </button>
+                </div>
+
+                <!-- Resource Monitor -->
+                <div class="panel-card">
+                    <h2 class="panel-title">📊 Resource Monitor</h2>
+                    <div class="monitor-grid">
+                        <div class="monitor-item">
+                            <div class="monitor-top">
+                                <span class="monitor-label">RAM</span>
+                                <span class="monitor-val" id="ramVal">0 / 32 GB</span>
+                            </div>
+                            <div class="monitor-track"><div class="monitor-fill ram-fill" id="ramFill" style="width:0%"></div></div>
+                            <div class="monitor-stats">
+                                <span>Used: <strong id="ramUsed">0 GB</strong></span>
+                                <span>Free: <strong id="ramFree">32 GB</strong></span>
+                            </div>
+                        </div>
+                        <div class="monitor-item">
+                            <div class="monitor-top">
+                                <span class="monitor-label">CPU</span>
+                                <span class="monitor-val" id="cpuVal">0%</span>
+                            </div>
+                            <div class="monitor-track"><div class="monitor-fill cpu-fill" id="cpuFill" style="width:0%"></div></div>
+                            <div class="monitor-stats">
+                                <span>Location: <strong>🇺🇸 US East</strong></span>
+                            </div>
+                        </div>
+                        <div class="monitor-item">
+                            <div class="monitor-top">
+                                <span class="monitor-label">Uptime</span>
+                                <span class="monitor-val" id="uptimeVal">--</span>
+                            </div>
+                            <div class="monitor-stats">
+                                <span>TPS: <strong id="tpsVal">--</strong></span>
+                                <span>MSPT: <strong id="msptVal">--</strong></span>
+                            </div>
+                        </div>
+                        <div class="monitor-item">
+                            <div class="monitor-top">
+                                <span class="monitor-label">Players</span>
+                                <span class="monitor-val" id="playerVal">0 / 20</span>
+                            </div>
+                            <div class="monitor-stats" id="playerList">No players online</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Memory Config -->
+                <div class="panel-card">
+                    <h2 class="panel-title">🧠 Memory (32 GB)</h2>
+                    <div class="mem-section">
+                        <div class="mem-header">
+                            <span>Maximum RAM</span>
+                            <span class="mem-gb" id="memDisplay">32 GB</span>
+                        </div>
+                        <input type="range" class="mem-slider" id="memSlider" min="2" max="32" value="32" step="2" oninput="updateMemory()">
+                        <div class="mem-presets">
+                            <button onclick="setMemory(4)">4 GB</button>
+                            <button onclick="setMemory(8)">8 GB</button>
+                            <button onclick="setMemory(16)">16 GB</button>
+                            <button class="active" onclick="setMemory(32)">32 GB</button>
+                        </div>
+                    </div>
+                    <div class="jvm-section">
+                        <div class="jvm-header">
+                            <span>JVM Arguments (Aikar's Flags)</span>
+                            <button class="btn-sm" onclick="copyJvmArgs()">📋 Copy</button>
+                        </div>
+                        <div class="jvm-box" id="jvmBox" onclick="this.select()">-Xmx32G -Xms32G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -jar server.jar nogui</div>
+                    </div>
+                </div>
+
+                <!-- Crash Protection -->
+                <div class="panel-card">
+                    <h2 class="panel-title">🛡️ Crash Protection</h2>
+                    <div class="crash-row">
+                        <div class="crash-info">
+                            <span class="crash-label">Auto-Restart</span>
+                            <span class="crash-desc">Restart server on crash</span>
+                        </div>
+                        <label class="toggle"><input type="checkbox" id="autoRestart" checked onchange="serverState.autoRestart=this.checked"><span class="toggle-knob"></span></label>
+                    </div>
+                    <div class="crash-row">
+                        <div class="crash-info">
+                            <span class="crash-label">Restart Delay</span>
+                        </div>
+                        <select id="restartDelay" onchange="serverState.restartDelay=parseInt(this.value)" class="crash-select">
+                            <option value="5">5 sec</option>
+                            <option value="10" selected>10 sec</option>
+                            <option value="30">30 sec</option>
+                            <option value="60">1 min</option>
+                        </select>
+                    </div>
+                    <div class="crash-row">
+                        <div class="crash-info">
+                            <span class="crash-label">Max Restarts</span>
+                        </div>
+                        <select id="maxRestarts" onchange="serverState.maxRestarts=parseInt(this.value)" class="crash-select">
+                            <option value="3">3</option>
+                            <option value="5" selected>5</option>
+                            <option value="10">10</option>
+                            <option value="0">Unlimited</option>
+                        </select>
+                    </div>
+                    <div class="crash-row">
+                        <div class="crash-info">
+                            <span class="crash-label">Auto-Save Before</span>
+                        </div>
+                        <label class="toggle"><input type="checkbox" id="autoSave" checked><span class="toggle-knob"></span></label>
+                    </div>
+                    <div class="crash-log" id="crashLog" style="display:none">
+                        Crashes: <strong id="crashCount">0</strong> | 
+                        Last: <strong id="lastCrash">--</strong>
+                        <button class="btn-sm" onclick="resetCrashes()">Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel -->
+            <div class="right-panel">
+                <!-- Console -->
+                <div class="console-card">
+                    <div class="console-top">
+                        <span class="console-title">💻 Server Console</span>
+                        <div>
+                            <span class="console-count" id="lineCount">0 lines</span>
+                            <button class="btn-sm" onclick="clearConsole()">Clear</button>
+                            <button class="btn-sm" onclick="exportLog()">Export</button>
+                        </div>
+                    </div>
+                    <div class="console-body" id="consoleBody">
+                        <div class="console-empty" id="consoleEmpty">
+                            <span style="font-size:36px;opacity:0.3;">🖥️</span>
+                            <p>Server offline. Click <strong>Start</strong> to begin.</p>
+                            <p style="font-size:11px;opacity:0.5;">🇺🇸 US Servers • 32GB RAM • Aikar's Flags</p>
+                        </div>
+                    </div>
+                    <div class="console-input-row">
+                        <span class="console-prompt">></span>
+                        <input type="text" class="console-input" id="consoleInput" placeholder="Type /help, /tps, /list..." onkeydown="if(event.key==='Enter')sendCmd()" disabled>
+                        <button class="btn-sm primary" id="btnSend" onclick="sendCmd()" disabled>Send</button>
+                    </div>
+                </div>
+
+                <!-- Properties -->
+                <div class="panel-card">
+                    <div class="props-header">
+                        <h2 class="panel-title">⚙️ Server Properties</h2>
+                        <div>
+                            <button class="btn-sm" onclick="resetProps()">Reset</button>
+                            <button class="btn-sm primary" onclick="applyProps()">Apply</button>
+                        </div>
+                    </div>
+                    <div class="props-grid" id="propsGrid"></div>
+                </div>
+
+                <!-- Quick Settings -->
+                <div class="panel-card">
+                    <h2 class="panel-title">⭐ Quick Settings</h2>
+                    <div class="quick-grid">
+                        <div class="quick-item">
+                            <span class="quick-label">Version</span>
+                            <select onchange="syncQuick('version',this.value)" class="quick-select">
+                                <option value="1.21.4">1.21.4</option>
+                                <option value="1.21.1">1.21.1</option>
+                                <option value="1.20.4">1.20.4</option>
+                                <option value="1.20.1" selected>1.20.1</option>
+                                <option value="1.19.2">1.19.2</option>
+                            </select>
+                        </div>
+                        <div class="quick-item">
+                            <span class="quick-label">Software</span>
+                            <select class="quick-select">
+                                <option value="paper" selected>Paper</option>
+                                <option value="purpur">Purpur</option>
+                                <option value="vanilla">Vanilla</option>
+                                <option value="forge">Forge</option>
+                                <option value="fabric">Fabric</option>
+                            </select>
+                        </div>
+                        <div class="quick-item">
+                            <span class="quick-label">Max Players</span>
+                            <select onchange="syncQuick('maxPlayers',this.value)" class="quick-select">
+                                <option value="10">10</option>
+                                <option value="20" selected>20</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+                        <div class="quick-item">
+                            <span class="quick-label">View Distance</span>
+                            <select onchange="syncQuick('viewDistance',this.value)" class="quick-select">
+                                <option value="8">8</option>
+                                <option value="10" selected>10</option>
+                                <option value="12">12</option>
+                                <option value="16">16</option>
+                                <option value="32">32</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hosting Info -->
+                <div class="hosting-banner">
+                    <div class="hosting-content">
+                        <span class="hosting-icon">🇺🇸</span>
+                        <div>
+                            <strong>Hosted on US Servers</strong>
+                            <p>Deploy to GitHub Pages for free, US-based hosting. Always online, zero cost.</p>
+                        </div>
+                    </div>
+                    <a href="https://pages.github.com" target="_blank" class="hosting-link">Deploy Free →</a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
